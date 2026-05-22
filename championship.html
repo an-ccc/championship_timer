@@ -1,0 +1,1036 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>德州撲克比賽計時器</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Microsoft JhengHei', 'Segoe UI', sans-serif;
+      background: #F7F4ED no-repeat center center fixed;
+      background-size: cover;
+      color: #2F5E55;
+    }
+
+    /* --- 共用表格樣式 --- */
+    .styled-table {
+      border-collapse: collapse;
+      background: rgba(200, 215, 209, 0.5);
+      border: 1px solid #A7B9B2;
+      margin: 10px auto;
+      width: 95%;
+      max-width: 900px;
+    }
+    .styled-table th, .styled-table td {
+      padding: 8px 5px;
+      text-align: center;
+      color: #2F5E55;
+      border: 1px solid #A7B9B2;
+      font-size: 18px;
+    }
+    .styled-table th {
+      background: rgba(62, 108, 101, 0.2);
+      color: #2F5E55;
+      font-weight: bold;
+    }
+    .styled-table tr.active-level {
+      background-color: #F9E79F !important;
+      font-weight: bold;
+      border: 2px solid #E67E22;
+    }
+    
+    /* --- 輸入框與按鈕共用樣式 --- */
+    input[type="number"], input[type="text"] {
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid #A7B9B2;
+      width: 70px;
+      text-align: center;
+      background: rgba(247, 244, 237, 0.8);
+      color: #2F5E55;
+      font-size: 16px;
+    }
+    button {
+      margin: 5px;
+      padding: 10px 20px;
+      font-size: 16px;
+      background: #EAE7DB;
+      color: #2F5E55;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      box-shadow: 0 2px 4px rgba(167, 185, 178, 0.3);
+      transition: all 0.2s;
+    }
+    button:hover {
+      background: #C8D7D1;
+      transform: translateY(-1px);
+    }
+    button:disabled {
+      background: rgba(234, 231, 219, 0.5);
+      color: #888;
+      cursor: not-allowed;
+    }
+    button.primary-btn {
+      background-color: #2F5E55;
+      color: #F7F4ED;
+    }
+    
+    /* --- 設定頁面專用 --- */
+    #setup {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      background: rgba(247, 244, 237, 0.9);
+      padding: 20px 0;
+      overflow-y: auto;
+      height: 100vh;
+    }
+    
+    /* --- 比賽畫面 --- */
+    #tournament {
+      display: none;
+      grid-template-columns: 1fr 2fr 1fr;
+      height: 100vh;
+      text-align: center;
+    }
+    .side-panel {
+      padding: 30px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start; 
+      align-items: center;
+      font-size: 42px;
+      background: #C8D7D1;
+      margin: 0;
+      border-right: 1px solid #A7B9B2;
+      overflow-y: auto; 
+    }
+    .side-panel.right {
+      border-right: none;
+      border-left: 1px solid #A7B9B2;
+      justify-content: center; 
+    }
+    .center {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: #F7F4ED;
+      margin: 0;
+      position: relative;
+    }
+    .logo-container {
+      position: absolute;
+      top: 5px;
+      width: 90%;
+    }
+    .logo {
+      margin-top: -80px;
+      max-width: 1200px;
+      max-height: 720px;
+      object-fit: contain;
+    }
+    
+    /* --- Level 顯示樣式 --- */
+    #levelDisplay {
+      font-size: 80px;
+      font-weight: bold;
+      color: #2F5E55;
+      margin-top: 80px; 
+      margin-bottom: -20px;
+      text-transform: uppercase;
+    }
+
+    #timer {
+      font-size: 240px;
+      font-weight: bold;
+      color: #2F5E55;
+      text-shadow: 0 0 20px rgba(47, 94, 85, 0.3);
+      margin: 10px 0;
+    }
+    
+    .break-timer { color: #B45A3E !important; }
+    
+    #blinds { 
+      margin-top: 10px; 
+      font-size: 48px;
+      color: #2F5E55;
+      font-weight: bold;
+      line-height: 1.2;
+    }
+    .control-buttons {
+      margin-top: 30px;
+      display: flex;
+      gap: 20px;
+    }
+    .control-buttons button {
+      padding: 15px 30px;
+      font-size: 30px;
+    }
+    #pauseBtn.paused { background: #3E6C65; color: #F7F4ED; }
+    
+    /* --- 資訊區塊 --- */
+    .info-block { 
+      font-size: 36px;
+      margin: 25px 0; 
+      padding: 15px;
+      background: rgba(247, 244, 237, 0.7);
+      border-radius: 8px;
+      border: 1px solid #A7B9B2;
+      width: 90%;
+    }
+    .info-block span {
+      font-size: 28px;
+      font-weight: bold;
+      color: #2F5E55;
+      display: block;
+    }
+
+    /* --- 新增：排名系統樣式 (修改處) --- */
+    .ranking-container {
+      width: 100%;
+      margin-bottom: auto; 
+    }
+    .ranking-title {
+      font-size: 32px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      border-bottom: 2px solid #2F5E55;
+    }
+    .ranking-list {
+      max-height: 300px; 
+      overflow-y: auto;
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+    .rank-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center; /* 垂直置中 */
+      padding: 5px 5px;
+      border-bottom: 1px solid #ccc;
+    }
+    /* 前三名背景色 */
+    .rank-row:nth-child(1) { background-color: rgba(230, 126, 34, 0.3); font-weight: bold; } 
+    .rank-row:nth-child(2) { background-color: rgba(230, 126, 34, 0.15); } 
+    .rank-row:nth-child(3) { background-color: rgba(230, 126, 34, 0.05); } 
+
+    /* 修改：加寬名次欄位並增加右側間距 */
+    .rank-pos {
+      min-width: 60px;   /* 確保有足夠寬度 */
+      margin-right: 10px; /* 增加與名字的距離 */
+      flex-shrink: 0;    /* 防止被壓縮 */
+      text-align: left;
+      font-weight: bold;
+      font-style: italic;
+      color: #2F5E55;
+    }
+
+    .rank-name { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rank-chips { flex: 1; text-align: right; }
+    .rank-del { color: #B45A3E; cursor: pointer; margin-left: 8px; font-size: 16px; font-weight: bold;}
+    
+    .ranking-input-area {
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #A7B9B2;
+    }
+    .ranking-input-area input {
+      width: 40%; 
+      font-size: 14px; 
+      padding: 5px;
+    }
+    .ranking-input-area button {
+      padding: 5px 10px;
+      margin: 0;
+      font-size: 14px;
+    }
+
+
+    /* --- 右側面板控制 --- */
+    .player-controls {
+      margin-top: 15px;
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+    
+    /* --- 結束動畫 --- */
+    .tournament-ended .center::after {
+      content: "TIME OUT";
+      font-size: 120px;
+      font-weight: bold;
+      color: #3E6C65;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.8; transform: scale(1.05); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* --- 遙控器介面樣式 --- */
+    #adminInterface {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: #F7F4ED;
+      z-index: 9999;
+      overflow-y: auto;
+      padding: 20px 0;
+      flex-direction: column;
+      align-items: center;
+    }
+    #adminInterface h1 { color: #2F5E55; margin-bottom: 10px; }
+    
+    .admin-status-bar {
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      padding: 15px;
+      background: rgba(255,255,255,0.6);
+      border-radius: 8px;
+      border: 1px solid #A7B9B2;
+      text-align: center;
+    }
+    #adminTimerPreview { font-size: 48px; display: block; margin: 5px 0; }
+
+    .admin-section {
+      width: 90%;
+      max-width: 800px;
+      margin-bottom: 30px;
+      text-align: center;
+    }
+    .admin-section h3 {
+      border-bottom: 2px solid #2F5E55;
+      padding-bottom: 5px;
+      margin-bottom: 15px;
+      color: #2F5E55;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="setup">
+    <h1>模擬比賽課程</h1>
+    <table class="styled-table">
+        <tr><td>場上人數：</td><td><input type="number" id="activePlayersInput" value="10" min="1"></td></tr>
+        <tr><td>總報名人數：</td><td><input type="number" id="totalEntriesInput" value="10" min="1"></td></tr>
+        <tr><td>每人籌碼：</td><td><input type="number" id="chipsPerPlayer" value="1500000"></td>
+    </table>
+    
+    <h2>盲注表</h2>
+    <table id="blindsTable" class="styled-table">
+      <tr>
+        <th>Level</th>
+        <th>Small blind</th>
+        <th>Big blind</th>
+        <th>Ante</th> <th>Time (min)</th>
+        <th>Rest (min)</th>
+      </tr>
+      <tr>
+        <td>1</td>
+        <td><input type="number" value="1000"></td>
+        <td><input type="number" value="1000"></td>
+        <td><input type="number" value="0"></td> <td><input type="number" value="60"></td>
+        <td><input type="number" value="0" min="0"></td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td><input type="number" value="1000"></td>
+        <td><input type="number" value="2000"></td>
+        <td><input type="number" value="0"></td> <td><input type="number" value="30"></td>
+        <td><input type="number" value="0" min="0"></td>
+      </tr>
+    </table>
+    <div class="level-controls">
+      <button onclick="addLevel()">Add level</button>
+      <button onclick="removeLevel()" id="removeLevelBtn" disabled>Remove level</button>
+    </div>
+    <button onclick="startTournament()" class="primary-btn">Game start</button>
+  </div>
+
+  <div id="tournament">    
+    <div class="side-panel left">
+      
+      <div class="info-block ranking-container">
+        <div class="ranking-title">Chip Leader</div>
+        
+        <div id="rankingList" class="ranking-list">
+          <div style="font-size: 16px; color: #888;">No Data</div>
+        </div>
+
+        <div class="ranking-input-area">
+          <input type="text" id="rankName" placeholder="Player ID">
+          <input type="number" id="rankChips" placeholder="Chips">
+          <button onclick="updatePlayerRank()" class="primary-btn">OK</button>
+        </div>
+      </div>
+      <div class="info-block">
+        Next Break
+        <span id="nextBreakTimer">--:--:--</span>
+      </div>
+    </div>
+
+    <div class="center">
+      <div class="logo-container">
+        <img src="C:/Users/hscy/Desktop/撲點/德州撲克計時器/Pudian.png" alt="Logo" class="logo">
+      </div>
+      
+      <div id="levelDisplay">Level 1</div>
+
+      <div id="timer"></div>
+      <div id="blinds"></div>
+      <div class="control-buttons">
+        <button id="pauseBtn" onclick="togglePause()">STOP</button>
+        <button id="resetBtn" onclick="resetTournament()">RESET</button>
+        <button id="fullscreenBtn" onclick="toggleFullscreen()">FULL</button>
+        <button onclick="openRemoteControl()">REMOTE</button>
+      </div>
+    </div>
+
+    <div class="side-panel right">
+      <div class="info-block">
+        Players<span id="playerCount"></span>
+        <div class="player-controls">
+          <button id="addPlayer" onclick="addPlayer()">+</button>
+          <button id="removePlayer" onclick="removePlayer()">-</button>
+        </div>
+      </div>
+
+      <div class="info-block">Avg chips<span id="avgChips"></span></div>
+      
+      <div class="info-block">Next blinds<span id="nextBlinds">---</span></div>
+
+      <div class="info-block">Ante<span id="anteDisplay">0</span></div>
+    </div>
+  </div>
+  
+  <div id="adminInterface">
+    <h1>遙控器</h1>
+    
+    <div class="admin-status-bar">
+      <span id="adminStatusPreview">Level 1</span>
+      <span id="adminTimerPreview">00:00</span>
+    </div>
+
+    <div class="admin-section">
+      <h3>時間控制</h3>
+      <button onclick="sendCmd('togglePause')" class="primary-btn" style="width: 150px;">Pause / Resume</button>
+      <br>
+      <button onclick="sendCmd('prevLevel')">Prev Level</button>
+      <button onclick="sendCmd('nextLevel')">Next Level</button>
+      <br><br>
+      <label>修改時間(分): </label>
+      <input type="number" id="newTimeMin">
+      <button onclick="sendTimeUpdate()">Set</button>
+    </div>
+
+    <div class="admin-section">
+      <h3>人數與籌碼調整</h3>
+      <table class="styled-table">
+        <tr>
+            <td>場上人數 (Active)</td>
+            <td><input type="number" id="adminActiveInput"></td>
+        </tr>
+        <tr>
+            <td>總報名 (Total)</td>
+            <td><input type="number" id="adminTotalInput"></td>
+        </tr>
+      </table>
+      <button onclick="updatePlayersFromAdmin()" class="primary-btn">Update Players</button>
+    </div>
+
+    <div class="admin-section">
+      <h3>盲注表 (Blind Structure)</h3>
+      <table id="adminBlindTable" class="styled-table">
+        <thead>
+          <tr>
+            <th>Lvl</th>
+            <th>SB</th>
+            <th>BB</th>
+            <th>Ante</th> <th>Time</th>
+            <th>Rest</th>
+          </tr>
+        </thead>
+        <tbody id="adminBlindTableBody">
+           </tbody>
+      </table>
+      <div>
+        <button onclick="adminAddLevel()">Add Level</button>
+        <button onclick="adminRemoveLevel()">Remove Level</button>
+      </div>
+      <br>
+      <button onclick="updateBlindsFromAdmin()" class="primary-btn" style="width: 200px; padding: 15px;">Update Structure</button>
+      <p style="color: #888; font-size: 14px;">(按下 Update 後，主視窗的盲注表將被更新)</p>
+    </div>
+
+  </div>
+
+  <script>
+  // --- 廣播通訊頻道 ---
+  const bc = new BroadcastChannel('poker_timer_channel');
+  
+  let levels = [], currentLevel = 0, timeLeft = 0, countdown;
+  let activePlayers = 10; 
+  let totalEntries = 10; 
+  let chipsPerPlayer = 15000;
+  let isPaused = false;
+  let pauseTimeLeft = 0;
+  const MAX_PLAYERS = 999;
+  let isFullscreen = false;
+  let isBreak = false;
+
+  let audioCtx;
+  function getAudioContext() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  // ... (音效函數) ...
+  function playTickSound() { try { const ac=getAudioContext(); const o=ac.createOscillator(); const g=ac.createGain(); o.connect(g); g.connect(ac.destination); o.type='sine'; o.frequency.setValueAtTime(1000,ac.currentTime); g.gain.setValueAtTime(1,ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.1); o.start(ac.currentTime); o.stop(ac.currentTime+0.2); } catch(e){} }
+  function playTimeoutAlarm() { try { const ac=getAudioContext(); const o=ac.createOscillator(); const g=ac.createGain(); o.connect(g); g.connect(ac.destination); o.type='square'; g.gain.setValueAtTime(0.5,ac.currentTime); const dur=0.6; o.start(ac.currentTime); o.stop(ac.currentTime+dur); } catch(e){} }
+  function playEndGameBuzzer() { try { const ac=getAudioContext(); const o=ac.createOscillator(); const g=ac.createGain(); o.connect(g); g.connect(ac.destination); o.type='sawtooth'; o.frequency.setValueAtTime(300,ac.currentTime); g.gain.setValueAtTime(0.5,ac.currentTime); o.start(ac.currentTime); o.stop(ac.currentTime+0.6); } catch(e){} }
+
+  function startTournament() {
+    const totalEntriesVal = parseInt(document.getElementById("totalEntriesInput").value);
+    const activePlayersVal = parseInt(document.getElementById("activePlayersInput").value);
+    const chipsPerPlayerVal = parseInt(document.getElementById("chipsPerPlayer").value);
+    
+    if (isNaN(totalEntriesVal) || isNaN(activePlayersVal) || isNaN(chipsPerPlayerVal)) {
+      alert('請填寫所有基本設定欄位！');
+      return;
+    }
+    
+    totalEntries = totalEntriesVal;
+    activePlayers = activePlayersVal;
+    chipsPerPlayer = chipsPerPlayerVal;
+    levels = parseLevels();
+    currentLevel = 0;
+    timeLeft = levels[0].minutes * 60;
+    
+    document.getElementById("setup").style.display = "none";
+    document.getElementById("tournament").style.display = "grid";
+    
+    updateUI();
+    startCountdown();
+  }
+
+  function startCountdown() {
+      clearInterval(countdown);
+      if (pauseTimeLeft > 0) {
+          timeLeft = pauseTimeLeft;
+          pauseTimeLeft = 0;
+      }
+      
+      countdown = setInterval(() => {
+          if (!isPaused) {
+              if (timeLeft > 0) {
+                  timeLeft--;
+                  if (timeLeft <= 11 && timeLeft > 0) playTickSound();
+              } else {
+                clearInterval(countdown); 
+                  if (isBreak) endBreak();
+                  else checkForBreak();
+              }
+              updateUI();
+          }
+          broadcastStatus();
+      }, 1000);
+  }
+  
+  function endTournament() {
+      clearInterval(countdown);
+      document.getElementById("tournament").classList.add("tournament-ended");
+      broadcastStatus();
+      playEndGameBuzzer();
+  }
+
+  function removeLevel() {
+    const table = document.getElementById("blindsTable");
+    if (table.rows.length > 2) {
+      table.deleteRow(table.rows.length - 1);
+      updateRemoveButtonState();
+    }
+  }
+  function updateRemoveButtonState() {
+    const table = document.getElementById("blindsTable");
+    document.getElementById("removeLevelBtn").disabled = table.rows.length <= 2;
+  }
+  function addLevel() {
+    const table = document.getElementById("blindsTable");
+    const rowCount = table.rows.length;
+    const row = table.insertRow();
+    row.innerHTML = `<td>${rowCount}</td><td><input type="number" value=""></td><td><input type="number" value=""></td><td><input type="number" value="0"></td><td><input type="number" value=""></td><td><input type="number" value="0" min="0"></td>`;
+    updateRemoveButtonState();
+  }
+  function parseLevels() {
+    const table = document.getElementById("blindsTable");
+    let parsed = [];
+    for (let i = 1; i < table.rows.length; i++) {
+      const cells = table.rows[i].cells;
+      parsed.push({
+        level: i,
+        small: parseInt(cells[1].children[0].value),
+        big: parseInt(cells[2].children[0].value),
+        ante: parseInt(cells[3].children[0].value),
+        minutes: parseInt(cells[4].children[0].value),
+        restMinutes: parseInt(cells[5].children[0].value),
+        break: false
+      });
+    }
+    return parsed;
+  }
+  function checkForBreak() {
+    if (currentLevel + 1 >= levels.length) {
+      endTournament();
+      return;
+    }
+    const currentLevelData = levels[currentLevel];
+    if (currentLevelData.restMinutes > 0) {
+      playEndGameBuzzer();
+      setTimeout(function() { 
+        startBreak(currentLevelData.restMinutes);
+        updateUI();
+        startCountdown(); 
+      }, 1000);
+    } else {
+      playTickSound();
+      nextLevel();
+      updateUI();
+      startCountdown(); 
+    }
+  }
+  function nextLevel() {
+    currentLevel++;
+    if (currentLevel >= levels.length) { endTournament(); return; }
+    document.getElementById("tournament").classList.remove("tournament-ended");
+    document.getElementById("timer").style.display = "block";
+    document.getElementById("blinds").style.display = "block";
+    document.querySelector(".control-buttons").style.display = "flex";
+    timeLeft = levels[currentLevel].minutes * 60;
+    isBreak = false;
+    playTimeoutAlarm();
+  }
+  function startBreak(breakMinutes) {
+    isBreak = true;
+    timeLeft = breakMinutes * 60;
+    document.getElementById("blinds").innerText = "Take a break";
+    document.getElementById("timer").classList.add("break-timer");
+  }
+  function endBreak() {
+    isBreak = false;
+    document.getElementById("timer").classList.remove("break-timer");
+    nextLevel();
+    startCountdown();
+  }
+
+  // --- 玩家與籌碼邏輯 ---
+  function addPlayer() { 
+      activePlayers++; 
+      totalEntries++; 
+      updateUI(); 
+      broadcastStatus(); 
+  }
+  
+  function removePlayer() { 
+      if (activePlayers > 0) { 
+          activePlayers--; 
+          updateUI(); 
+          broadcastStatus(); 
+      } 
+  }
+
+  function togglePause() {
+    if (isPaused) {
+      isPaused = false;
+      document.getElementById('pauseBtn').textContent = 'STOP';
+      document.getElementById('pauseBtn').classList.remove('paused');
+      startCountdown();
+    } else {
+      isPaused = true;
+      document.getElementById('pauseBtn').textContent = 'CONTINUE';
+      document.getElementById('pauseBtn').classList.add('paused');
+      clearInterval(countdown);
+      pauseTimeLeft = timeLeft;
+      broadcastStatus();
+    }
+  }
+
+  function toggleFullscreen() {
+    const el = document.getElementById('tournament');
+    if (!isFullscreen) {
+      if(el.requestFullscreen) el.requestFullscreen();
+      document.getElementById('fullscreenBtn').textContent = 'EXIT';
+      isFullscreen = true;
+    } else {
+      if(document.exitFullscreen) document.exitFullscreen();
+      document.getElementById('fullscreenBtn').textContent = 'FULL';
+      isFullscreen = false;
+    }
+  }
+  document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) {
+          document.getElementById('fullscreenBtn').textContent = 'FULL';
+          isFullscreen = false;
+      }
+  });
+
+  function resetTournament() {
+    if (confirm('確定要重設比賽嗎？這將回到設定畫面。')) {
+      window.location.reload(); 
+    }
+  }
+
+  function calculateTotalChips() { return (chipsPerPlayer * totalEntries); }
+  function calculateAvgChips() { if (activePlayers === 0) return 0; return Math.floor(calculateTotalChips() / activePlayers); }
+  function formatTotalTime(seconds) {
+    const h = Math.floor(seconds / 3600).toString().padStart(2,'0');
+    const m = Math.floor((seconds % 3600) / 60).toString().padStart(2,'0');
+    const s = (seconds % 60).toString().padStart(2,'0');
+    return `${h}:${m}:${s}`;
+  }
+
+  // --- 計算距離下一個休息時間的函式 ---
+  function calculateTimeToNextBreak() {
+    let accumulatedSeconds = timeLeft;
+
+    if (!isBreak && levels[currentLevel] && levels[currentLevel].restMinutes > 0) {
+        return accumulatedSeconds;
+    }
+
+    let startIdx = currentLevel + 1;
+    for (let i = startIdx; i < levels.length; i++) {
+        accumulatedSeconds += levels[i].minutes * 60;
+        if (levels[i].restMinutes > 0) {
+            return accumulatedSeconds;
+        }
+    }
+    
+    return -1;
+  }
+
+  function updateUI() {
+    if (currentLevel >= levels.length) return;
+
+    document.getElementById("playerCount").innerText = `${activePlayers} / ${totalEntries}`;
+ 
+    const min = String(Math.floor(timeLeft / 60)).padStart(2, "0");
+    const sec = String(timeLeft % 60).padStart(2, "0");
+    document.getElementById("timer").innerText = `${min}:${sec}`;
+    
+    // --- Next Break Timer ---
+    const secondsToBreak = calculateTimeToNextBreak();
+    const nextBreakEl = document.getElementById("nextBreakTimer");
+    
+    if (isBreak) {
+        nextBreakEl.textContent = "In Break";
+        nextBreakEl.style.fontSize = "24px";
+    } else if (secondsToBreak >= 0) {
+        nextBreakEl.textContent = formatTotalTime(secondsToBreak);
+        nextBreakEl.style.fontSize = "";
+    } else {
+        nextBreakEl.textContent = "END";
+        nextBreakEl.style.fontSize = "24px";
+    }
+    
+    // --- 休息時間與顯示文字控制 ---
+    const blindsEl = document.getElementById("blinds");
+    const levelDisplayEl = document.getElementById("levelDisplay"); 
+    const timerEl = document.getElementById("timer");
+    const anteEl = document.getElementById("anteDisplay");
+
+    if (isBreak) {
+      blindsEl.innerText = "Take a break";
+      levelDisplayEl.innerText = "Break Time"; 
+      
+      timerEl.classList.add("break-timer");
+      blindsEl.classList.add("break-timer");
+      levelDisplayEl.classList.add("break-timer"); 
+    } else {
+      const lvl = levels[currentLevel];
+      
+      let blindHtml = `${lvl.small}/${lvl.big}`;
+      blindsEl.innerHTML = blindHtml;
+      
+      anteEl.innerText = lvl.ante || 0;
+
+      levelDisplayEl.innerText = `Level ${lvl.level}`; 
+      
+      timerEl.classList.remove("break-timer");
+      blindsEl.classList.remove("break-timer");
+      levelDisplayEl.classList.remove("break-timer");
+    }
+    
+    document.getElementById("avgChips").innerText = calculateAvgChips();
+    
+    if (currentLevel + 1 < levels.length) {
+      const nextLvl = levels[currentLevel + 1];
+      let nextBlindText = `${nextLvl.small}/${nextLvl.big}`;
+      if(nextLvl.ante > 0) nextBlindText += `(${nextLvl.ante})`;
+      document.getElementById("nextBlinds").innerText = nextBlindText;
+    } else {
+      document.getElementById("nextBlinds").innerText = "---";
+    }
+  }
+
+  // ==========================================
+  // 排名系統邏輯 (新增 1st, 2nd...)
+  // ==========================================
+  
+  let leaderboard = []; 
+
+  function updatePlayerRank() {
+    const nameInput = document.getElementById("rankName");
+    const chipsInput = document.getElementById("rankChips");
+    const name = nameInput.value.trim();
+    const chips = parseInt(chipsInput.value);
+
+    if (!name || isNaN(chips)) {
+      alert("請輸入有效的選手名稱/編號與籌碼數量");
+      return;
+    }
+
+    const existingIndex = leaderboard.findIndex(p => p.name === name);
+    
+    if (existingIndex !== -1) {
+      leaderboard[existingIndex].chips = chips;
+    } else {
+      leaderboard.push({ name: name, chips: chips });
+    }
+
+    nameInput.value = "";
+    chipsInput.value = "";
+    
+    renderRankings();
+  }
+
+  function deletePlayer(name) {
+    if(confirm(`確定要移除選手 ${name} 嗎？`)) {
+      leaderboard = leaderboard.filter(p => p.name !== name);
+      renderRankings();
+    }
+  }
+
+  // 小工具：取得數字的英文序數 (1st, 2nd, 3rd, 4th...)
+  function getOrdinal(n) {
+    const s = ["th", "st", "nd", "rd"];
+    const v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  }
+
+  function renderRankings() {
+    // 排序：籌碼多到少
+    leaderboard.sort((a, b) => b.chips - a.chips);
+
+    const listEl = document.getElementById("rankingList");
+    listEl.innerHTML = ""; 
+
+    if (leaderboard.length === 0) {
+      listEl.innerHTML = '<div style="font-size: 16px; color: #888;">No Data</div>';
+      return;
+    }
+
+    leaderboard.forEach((player, index) => {
+      const row = document.createElement("div");
+      row.className = "rank-row";
+      
+      const formattedChips = player.chips.toLocaleString();
+      const rankStr = getOrdinal(index + 1); // 轉換為 1st, 2nd, 3rd...
+
+      row.innerHTML = `
+        <span class="rank-pos">${rankStr}</span>
+        <span class="rank-name">${player.name}</span>
+        <span class="rank-chips">${formattedChips}</span>
+        <span class="rank-del" onclick="deletePlayer('${player.name}')">&times;</span>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
+  // 支援按 Enter 送出
+  document.getElementById("rankChips").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+      updatePlayerRank();
+      document.getElementById("rankName").focus();
+    }
+  });
+
+
+  document.addEventListener('DOMContentLoaded', function() {
+    updateRemoveButtonState();
+    checkAdminMode(); 
+  });
+
+  // ==========================================
+  // 遙控與中控台邏輯
+  // ==========================================
+  
+  let adminLevels = [];
+
+  function checkAdminMode() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const isRemoteMode = urlParams.get('mode') === 'admin';
+
+    if (isRemoteMode) {
+      document.getElementById('setup').style.display = 'none';
+      document.getElementById('tournament').style.display = 'none';
+      document.getElementById('adminInterface').style.display = 'flex';
+      document.title = "德州撲克 - 遙控器";
+
+      bc.onmessage = (event) => {
+        if (event.data.type === 'SYNC_STATUS') {
+          updateAdminStatus(event.data);
+          if (adminLevels.length === 0 && event.data.levels) {
+            adminLevels = JSON.parse(JSON.stringify(event.data.levels));
+            renderAdminBlindTable();
+            document.getElementById('adminActiveInput').value = event.data.activePlayers;
+            document.getElementById('adminTotalInput').value = event.data.totalEntries;
+          }
+        }
+      };
+    } else {
+      bc.onmessage = (event) => {
+        const data = event.data;
+        if (data.cmd === 'togglePause') togglePause();
+        else if (data.cmd === 'adjustTime') {
+            timeLeft += data.val;
+            if(timeLeft < 0) timeLeft = 0;
+            updateUI(); broadcastStatus();
+        }
+        else if (data.cmd === 'setTime') {
+            timeLeft = data.val * 60;
+            updateUI(); broadcastStatus();
+        }
+        else if (data.cmd === 'nextLevel') {
+            if(isBreak) endBreak(); else { timeLeft = 0; updateUI(); }
+        }
+        else if (data.cmd === 'prevLevel') {
+            if(currentLevel > 0) { currentLevel--; timeLeft = levels[currentLevel].minutes * 60; updateUI(); broadcastStatus(); }
+        }
+        else if (data.cmd === 'updateBlinds') {
+            levels = data.levels;
+            updateUI(); broadcastStatus();
+        }
+        else if (data.cmd === 'updatePlayers') {
+            activePlayers = data.activePlayers;
+            totalEntries = data.totalEntries;
+            updateUI(); broadcastStatus();
+        }
+      };
+    }
+  }
+
+  function broadcastStatus() {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('mode') === 'admin') return;
+
+    bc.postMessage({
+      type: 'SYNC_STATUS',
+      timeLeft: timeLeft,
+      currentLevel: currentLevel,
+      isBreak: isBreak,
+      isPaused: isPaused,
+      levels: levels, 
+      activePlayers: activePlayers,
+      totalEntries: totalEntries
+    });
+  }
+
+  function updateAdminStatus(data) {
+      const min = String(Math.floor(data.timeLeft / 60)).padStart(2, "0");
+      const sec = String(data.timeLeft % 60).padStart(2, "0");
+      document.getElementById('adminTimerPreview').innerText = `${min}:${sec}`;
+      
+      let status = "";
+      if(data.isBreak) status = "休息時間";
+      else status = `Level ${data.currentLevel + 1}`;
+      if(data.isPaused) status += " (Pause)";
+      document.getElementById('adminStatusPreview').innerText = status;
+  }
+
+  function renderAdminBlindTable() {
+      const tbody = document.getElementById('adminBlindTableBody');
+      tbody.innerHTML = "";
+      
+      adminLevels.forEach((lvl, index) => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${index + 1}</td>
+            <td><input type="number" value="${lvl.small}" onchange="updateLocalLevel(${index}, 'small', this.value)"></td>
+            <td><input type="number" value="${lvl.big}" onchange="updateLocalLevel(${index}, 'big', this.value)"></td>
+            <td><input type="number" value="${lvl.ante || 0}" onchange="updateLocalLevel(${index}, 'ante', this.value)"></td>
+            <td><input type="number" value="${lvl.minutes}" onchange="updateLocalLevel(${index}, 'minutes', this.value)"></td>
+            <td><input type="number" value="${lvl.restMinutes}" onchange="updateLocalLevel(${index}, 'restMinutes', this.value)"></td>
+          `;
+          tbody.appendChild(row);
+      });
+  }
+  
+  window.updateLocalLevel = function(index, field, value) {
+      adminLevels[index][field] = parseInt(value);
+  }
+  
+  window.adminAddLevel = function() {
+      const last = adminLevels[adminLevels.length - 1] || { small: 1000, big: 2000, ante: 0, minutes: 20, restMinutes: 0 };
+      adminLevels.push({
+          level: adminLevels.length + 1,
+          small: last.small,
+          big: last.big,
+          ante: last.ante || 0,
+          minutes: last.minutes,
+          restMinutes: last.restMinutes
+      });
+      renderAdminBlindTable();
+  }
+  
+  window.adminRemoveLevel = function() {
+      if(adminLevels.length > 1) {
+          adminLevels.pop();
+          renderAdminBlindTable();
+      }
+  }
+
+  window.updateBlindsFromAdmin = function() {
+      bc.postMessage({
+          cmd: 'updateBlinds',
+          levels: adminLevels
+      });
+      alert("盲注表已更新至主視窗！");
+  }
+
+  window.updatePlayersFromAdmin = function() {
+      const act = parseInt(document.getElementById('adminActiveInput').value);
+      const tot = parseInt(document.getElementById('adminTotalInput').value);
+      
+      bc.postMessage({
+          cmd: 'updatePlayers',
+          activePlayers: act,
+          totalEntries: tot
+      });
+      alert("人數與籌碼已更新！");
+  }
+
+  function openRemoteControl() {
+    const url = window.location.href.split('?')[0] + '?mode=admin';
+    window.open(url, '_blank');
+  }
+  function sendCmd(command, value) { bc.postMessage({ cmd: command, val: value }); }
+  function sendTimeUpdate() {
+    const mins = parseInt(document.getElementById('newTimeMin').value);
+    if (!isNaN(mins) && mins >= 0) sendCmd('setTime', mins);
+  }
+  </script>
+</body>
+</html>
